@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#2d8fc6">
+    <title>锻炼打卡提醒</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #2d8fc6, #4facfe);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            background: linear-gradient(45deg, #2d8fc6, #1a2a6c);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%);
+            transform: rotate(30deg);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(45, 143, 198, 0.1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(45, 143, 198, 0.15);
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #2d8fc6;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            padding: 30px;
+            background: white;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .control-group input, .control-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            -webkit-appearance: none;
+        }
+
+        .control-group input:focus, .control-group select:focus {
+            outline: none;
+            border-color: #2d8fc6;
+            box-shadow: 0 0 0 3px rgba(45, 143, 198, 0.2);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #2d8fc6, #4facfe);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.4) 0%, transparent 70%);
+            transform: rotate(30deg);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(45, 143, 198, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #6c757d, #495057);
+        }
+
+        .exercise-list {
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .exercise-item {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            border-left: 5px solid #2d8fc6;
+        }
+
+        .exercise-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(45, 143, 198, 0.1);
+        }
+
+        .exercise-info h3 {
+            color: #2d8fc6;
+            margin-bottom: 5px;
+            font-size: 1.3em;
+        }
+
+        .exercise-info p {
+            color: #6c757d;
+            margin-bottom: 3px;
+            font-size: 0.95em;
+        }
+
+        .exercise-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-badge {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .check-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .check-btn:hover {
+            background: #218838;
+            transform: scale(1.05);
+        }
+
+        .check-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(45deg, #2d8fc6, #4facfe);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+            backdrop-filter: blur(10px);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .history {
+            padding: 30px;
+            background: white;
+        }
+
+        .history-item {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.3s ease;
+        }
+
+        .history-item:hover {
+            background: #f8f9fa;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #6c757d;
+            padding: 40px 20px;
+        }
+
+        .empty-state-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 0;
+                border-radius: 0;
+                min-height: 100vh;
+            }
+            
+            body {
+                padding: 0;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+                padding: 20px;
+                gap: 15px;
+            }
+            
+            .stat-card {
+                padding: 20px 15px;
+            }
+            
+            .stat-number {
+                font-size: 2em;
+            }
+            
+            .controls, .exercise-list, .history {
+                padding: 20px;
+            }
+            
+            .exercise-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .exercise-status {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💪 锻炼打卡</h1>
+            <p>坚持锻炼，健康生活</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="todayCount">0</div>
+                <div class="stat-label">今日完成</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="weekCount">0</div>
+                <div class="stat-label">本周完成</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">总打卡次数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="streakDays">0</div>
+                <div class="stat-label">连续天数</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>锻炼项目</label>
+                <input type="text" id="exerciseName" placeholder="例如：跑步、俯卧撑">
+            </div>
+            <div class="control-group">
+                <label>时长（分钟）</label>
+                <input type="number" id="exerciseDuration" placeholder="30" min="1">
+            </div>
+            <div class="control-group">
+                <label>提醒时间</label>
+                <input type="time" id="reminderTime" value="08:00">
+            </div>
+            <button class="btn" onclick="addExercise()">➕ 添加项目</button>
+            <button class="btn btn-secondary" onclick="requestNotification()">🔔 开启提醒</button>
+        </div>
+
+        <div class="exercise-list">
+            <h2 style="margin-bottom: 20px; color: #495057;">今日计划</h2>
+            <div id="exerciseList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📝</div>
+                    <p>暂无锻炼项目，点击上方添加</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="history">
+            <h2 style="margin-bottom: 20px; color: #495057;">打卡历史</h2>
+            <div id="historyList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📊</div>
+                    <p>暂无打卡记录</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        <div id="notificationText">提醒内容</div>
+    </div>
+
+    <script>
+        class WorkoutTracker {
+            constructor() {
+                this.exercises = JSON.parse(localStorage.getItem('exercises')) || [];
+                this.checkIns = JSON.parse(localStorage.getItem('checkIns')) || [];
+                this.init();
+            }
+
+            init() {
+                this.updateStats();
+                this.renderExercises();
+                this.renderHistory();
+                this.setupReminders();
+            }
+
+            save() {
+                localStorage.setItem('exercises', JSON.stringify(this.exercises));
+                localStorage.setItem('checkIns', JSON.stringify(this.checkIns));
+            }
+
+            add(name, duration, time) {
+                const exercise = {
+                    id: Date.now(),
+                    name,
+                    duration: parseInt(duration),
+                    reminderTime: time,
+                    createdAt: new Date().toISOString()
+                };
+                this.exercises.push(exercise);
+                this.save();
+                this.renderExercises();
+                this.setupReminder(exercise);
+                showNotification(`已添加：${name}`);
+            }
+
+            delete(id) {
+                if(confirm('确定删除这个锻炼项目吗？')) {
+                    this.exercises = this.exercises.filter(e => e.id !== id);
+                    this.save();
+                    this.renderExercises();
+                    showNotification('已删除');
+                }
+            }
+
+            checkIn(id) {
+                const today = new Date().toISOString().split('T')[0];
+                const existing = this.checkIns.find(c => c.exerciseId === id && c.date === today);
+                
+                if(existing) {
+                    showNotification('今天已经打卡过了！');
+                    return;
+                }
+
+                this.checkIns.push({
+                    id: Date.now(),
+                    exerciseId: id,
+                    date: today,
+                    time: new Date().toLocaleTimeString()
+                });
+                
+                this.save();
+                this.updateStats();
+                this.renderExercises();
+                this.renderHistory();
+                
+                const ex = this.exercises.find(e => e.id === id);
+                showNotification(`🎉 完成${ex.name}！真棒！`);
+            }
+
+            updateStats() {
+                const today = new Date().toISOString().split('T')[0];
+                const todayCount = this.checkIns.filter(c => c.date === today).length;
+                
+                const weekStart = new Date();
+                weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+                const weekCount = this.checkIns.filter(c => c.date >= weekStart.toISOString().split('T')[0]).length;
+                
+                const totalCount = this.checkIns.length;
+                const streak = this.calcStreak();
+
+                document.getElementById('todayCount').textContent = todayCount;
+                document.getElementById('weekCount').textContent = weekCount;
+                document.getElementById('totalCount').textContent = totalCount;
+                document.getElementById('streakDays').textContent = streak;
+            }
+
+            calcStreak() {
+                if(this.checkIns.length === 0) return 0;
+                const dates = [...new Set(this.checkIns.map(c => c.date))].sort().reverse();
+                let streak = 0;
+                for(let i = 0; i < dates.length; i++) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    if(dates[i] === d.toISOString().split('T')[0]) streak++;
+                    else break;
+                }
+                return streak;
+            }
+
+            renderExercises() {
+                const container = document.getElementById('exerciseList');
+                const today = new Date().toISOString().split('T')[0];
+                
+                if(this.exercises.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📝</div>
+                            <p>暂无锻炼项目，点击上方添加</p>
+                        </div>`;
+                    return;
+                }
+
+                container.innerHTML = this.exercises.map(ex => {
+                    const done = this.checkIns.some(c => c.exerciseId === ex.id && c.date === today);
+                    return `
+                        <div class="exercise-item">
+                            <div class="exercise-info">
+                                <h3>${ex.name} <button class="delete-btn" onclick="tracker.delete(${ex.id})">删除</button></h3>
+                                <p>⏱️ ${ex.duration}分钟 | 🔔 ${ex.reminderTime}</p>
+                            </div>
+                            <div class="exercise-status">
+                                <span class="status-badge ${done ? 'status-completed' : 'status-pending'}">
+                                    ${done ? '✓ 已完成' : '○ 待完成'}
+                                </span>
+                                <button class="check-btn" onclick="tracker.checkIn(${ex.id})" ${done ? 'disabled' : ''}>
+                                    ${done ? '已完成' : '打卡'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderHistory() {
+                const container = document.getElementById('historyList');
+                const recent = [...this.checkIns].sort((a,b) => b.id - a.id).slice(0, 10);
+                
+                if(recent.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📊</div>
+                            <p>暂无打卡记录</p>
+                        </div>`;
+                    return;
+                }
+
+                container.innerHTML = recent.map(c => {
+                    const ex = this.exercises.find(e => e.id === c.exerciseId);
+                    return `
+                        <div class="history-item">
+                            <div>
+                                <strong>${ex ? ex.name : '未知项目'}</strong>
+                                <div style="color:#6c757d;font-size:0.9em">${c.date} ${c.time}</div>
+                            </div>
+                            <span style="color:#28a745">✓</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            setupReminders() {
+                this.exercises.forEach(ex => this.setupReminder(ex));
+            }
+
+            setupReminder(ex) {
+                if(!('Notification' in window) || Notification.permission !== 'granted') return;
+                
+                const checkAndNotify = () => {
+                    const now = new Date();
+                    const [h,m] = ex.reminderTime.split(':');
+                    if(now.getHours() == h && now.getMinutes() == m) {
+                        const today = now.toISOString().split('T')[0];
+                        if(!this.checkIns.some(c => c.exerciseId === ex.id && c.date === today)) {
+                            new Notification('💪 锻炼提醒', {
+                                body: `该进行${ex.name}了！${ex.duration}分钟`,
+                                icon: '💪'
+                            });
+                        }
+                    }
+                };
+                
+                setInterval(checkAndNotify, 60000); // 每分钟检查
+            }
+        }
+
+        const tracker = new WorkoutTracker();
+
+        function addExercise() {
+            const name = document.getElementById('exerciseName').value.trim();
+            const duration = document.getElementById('exerciseDuration').value;
+            const time = document.getElementById('reminderTime').value;
+            
+            if(!name) { showNotification('请输入锻炼项目名称'); return; }
+            if(!duration) { showNotification('请输入锻炼时长'); return; }
+            
+            tracker.add(name, duration, time);
+            
+            document.getElementById('exerciseName').value = '';
+            document.getElementById('exerciseDuration').value = '';
+        }
+
+        function requestNotification() {
+            if(!('Notification' in window)) {
+                showNotification('您的设备不支持通知功能');
+                return;
+            }
+            
+            Notification.requestPermission().then(perm => {
+                if(perm === 'granted') {
+                    showNotification('✅ 提醒已开启！');
+                    tracker.setupReminders();
+                } else {
+                    showNotification('❌ 需要通知权限才能提醒');
+                }
+            });
+        }
+
+        function showNotification(text) {
+            const el = document.getElementById('notification');
+            document.getElementById('notificationText').textContent = text;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        // 添加示例数据
+        if(tracker.exercises.length === 0) {
+            tracker.add('晨跑', 30, '07:00');
+            tracker.add('俯卧撑', 15, '08:00');
+        }
+    </script>
+</body>
+</html>
